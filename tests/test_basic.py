@@ -98,3 +98,14 @@ def test_translate_combination_html_mode(mode):
 def test_translate_with_invalid_mode():
     with pytest.raises(ValueError):
         hanja.translate("Some text", mode="invalid")
+
+
+def test_compatibility_ideographs():
+    # CJK compatibility ideographs (U+F900--U+FAFF) such as 金 (U+F90A)
+    # should be treated like their unified form 金 (U+91D1).
+    assert hanja.is_hanja("金")
+    assert list(hanja.split_hanja("金剛金屬")) == ["金剛金屬"]
+    assert hanja.translate("株式會社 金剛金屬", mode="substitution") == "주식회사 금강금속"
+    assert hanja.translate("金剛石油", mode="substitution") == "금강석유"
+    # The original characters are preserved in combination modes.
+    assert hanja.translate("金剛", mode="combination-text") == "金剛(금강)"
