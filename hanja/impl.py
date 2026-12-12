@@ -1,16 +1,34 @@
 # -*- coding:utf-8 -*-
 
+import unicodedata
 import warnings
 
 from hanja.table import hanja_table
+
+
+def normalize_hanja(ch):
+    """Maps a CJK compatibility ideograph to its unified form.
+
+    Characters in the CJK Compatibility Ideographs block
+    (U+F900--U+FAFF), such as ``金`` (U+F90A), are not present in
+    ``hanja_table``, which is keyed by unified ideographs such as
+    ``金`` (U+91D1).  Without this mapping they were left
+    untranslated (see issue #21).
+    """
+    if isinstance(ch, str) and len(ch) == 1 and 0xF900 <= ord(ch) <= 0xFAFF:
+        normalized = unicodedata.normalize("NFKC", ch)
+        if len(normalized) == 1:
+            return normalized
+    return ch
 
 
 def translate_syllable(previous, current):
     """Translates a single syllable."""
     from hanja.hangul import dooeum
 
-    if current in hanja_table:
-        return dooeum(previous, hanja_table[current])
+    normalized = normalize_hanja(current)
+    if normalized in hanja_table:
+        return dooeum(previous, hanja_table[normalized])
 
     return current
 
@@ -106,4 +124,4 @@ def translate_word(word, prev, format_string):
 
 def is_hanja(ch):
     """Determines if a given character ``ch`` is a Chinese character."""
-    return ch in hanja_table
+    return normalize_hanja(ch) in hanja_table
